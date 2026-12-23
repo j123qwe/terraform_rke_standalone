@@ -1,0 +1,50 @@
+# Copy to terraform.tfvars and edit. Anything commented out or "" uses the default or the latest version.
+
+# --- Node -------------------------------------------------------------------
+node_ip  = "192.168.1.50"
+ssh_user = "ubuntu"
+# ssh_private_key_path = "~/.ssh/id_ed25519"
+
+# --- Cluster ----------------------------------------------------------------
+cluster_name = "rke2"
+# rke2_version  = "v1.37.4+rke2r1"
+# rke2_channel  = "latest"              # latest | stable | v1.37 ...
+# cluster_cidr  = "10.42.0.0/16"
+# service_cidr  = "10.43.0.0/16"
+# tls_sans      = ["rke2.example.com"]
+# kubeconfig_path = "~/.kube/config"
+
+# --- Component versions -----------------------------------------------------
+# cilium_version                          = "1.20.6"
+# traefik_version                         = "v3.8.2"
+# traefik_chart_version                   = "43.3.1"
+# cert_manager_version                    = "v1.22.0"
+# nfs_csi_version                         = "4.13.6"
+# local_path_chart_version                = "0.0.40"
+# victoria_metrics_operator_chart_version = "0.69.0"
+# kubepromstack_chart_version             = "96.9.3"
+# authelia_chart_version                  = "0.11.23"
+
+# --- Storage ----------------------------------------------------------------
+# Set both to create the "nfs-csi" StorageClass and make it the default.
+# nfs_server        = "192.168.1.10"
+# nfs_path          = "/export/k8s"
+# nfs_mount_options = ["nfsvers=4.1"]
+
+# local_storage_path = "/data/local-path"  # default: /opt/local-path-provisioner
+
+# --- Certificates -----------------------------------------------------------
+# Scoped Cloudflare API token (Zone:Read + DNS:Edit), not the global API key.
+# cloudflare_api_token = ""
+# acme_email           = "you@example.com"
+
+# --- Monitoring -------------------------------------------------------------
+# Also publishes Grafana at https://grafana.<node_ip>.nip.io
+kubepromstack = false
+
+# --- Login portal -----------------------------------------------------------
+# Authelia at https://auth.<node_ip>.nip.io
+authelia = false
+# authelia_user     = "operator"            # not "admin"
+# authelia_password = ""                    # default: generated, see: terraform output -raw authelia_password; echo
+# authelia_policy   = "one_factor"          # one_factor | two_factor

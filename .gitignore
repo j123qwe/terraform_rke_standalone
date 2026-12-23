@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+# may contain secrets
+terraform.tfvars
+*.auto.tfvars
+# kubeconfig and client certs written by Terraform
+generated/

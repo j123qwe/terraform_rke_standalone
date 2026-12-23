@@ -1,0 +1,4 @@
+apiVersion: v2
+name: manifests
+description: Renders the Kubernetes objects passed in .Values.manifests
+version: 1.0.0
