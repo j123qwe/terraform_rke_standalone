@@ -3,12 +3,21 @@
 set -euo pipefail
 
 MARKER=/etc/rancher/rke2/.managed-by-terraform
+# Outlives the marker, which the RKE2 uninstaller deletes, so that a failed uninstall can be retried.
+UNINSTALLING=/var/lib/.rke2-terraform-uninstalling
 uninstaller=$(command -v rke2-uninstall.sh || ls /usr/local/bin/rke2-uninstall.sh /opt/rke2/bin/rke2-uninstall.sh 2>/dev/null | head -1 || true)
 
 if [ -n "$uninstaller" ] && [ ! -e "$MARKER" ]; then
   echo "ERROR: RKE2 on this node was not installed by this project; not removing it" >&2
   exit 1
 fi
+
+if [ ! -e "$MARKER" ] && [ ! -e "$UNINSTALLING" ]; then
+  echo "ERROR: this project did not set up this machine; run terraform destroy on the node itself." >&2
+  echo "If RKE2 was already removed from this node by hand, run: terraform state rm terraform_data.node" >&2
+  exit 1
+fi
+touch "$UNINSTALLING"
 
 if [ -n "$uninstaller" ]; then
   systemctl stop rke2-server || true
@@ -64,4 +73,5 @@ done
 grep -q ' /run/k3s/' /proc/mounts || rm -rf /run/k3s
 rm -rf /run/cilium /etc/cni/net.d /etc/rancher/rke2 /var/lib/rancher/rke2 /etc/sysctl.d/90-rke2-terraform.conf
 rmdir /etc/rancher /var/lib/rancher /opt/cni 2>/dev/null || true
+rm -f "$UNINSTALLING"
 echo "RKE2 removed"

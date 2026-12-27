@@ -1,6 +1,6 @@
 # Single-node RKE2 with Terraform
 
-`terraform apply` turns one Linux machine into an RKE2 cluster and points your `kubectl` at it.
+`terraform apply` turns the Linux machine it runs on into an RKE2 cluster and points your `kubectl` at it.
 `terraform destroy` removes it again.
 
 | Component | Notes |
@@ -18,30 +18,26 @@
 
 ## Requirements
 
-- **Node:** Ubuntu or another systemd Linux on x86_64 or arm64, SSH access by key, passwordless sudo, ports 80 and 443 free.
+- **Node:** Ubuntu or another systemd Linux on x86_64 or arm64, passwordless sudo, ports 80 and 443 free.
 - **Disk:** 20 GB or more recommended. The images alone use about 5 GB, or 8 GB with kube-prometheus-stack; the install stops
   early if less than 10 GB is free. Use an SSD:
   etcd waits on every disk write, so slow storage makes installs and the Kubernetes API sluggish.
-- **Machine running Terraform:** Terraform 1.9+, `kubectl`, and network access to the node on TCP 22 and 6443.
+- **Terraform 1.9+** on the node; `bootstrap.sh` installs it. `kubectl` is installed by the apply.
 
 ## Use
 
-From another machine (Windows, macOS or Linux):
+Run everything on the machine that will become the node. Terraform works on that machine only; no SSH is involved.
 
 ```
-cp terraform.tfvars.example terraform.tfvars   # then set node_ip
+bash bootstrap.sh                              # installs Terraform
+cp terraform.tfvars.example terraform.tfvars   # then set node_ip to this machine's address
 terraform init
 terraform apply
 kubectl get nodes
 ```
 
-On the node itself:
-
-```
-bash bootstrap.sh --self-ssh   # installs Terraform and lets this user SSH to its own machine
-terraform init
-terraform apply
-```
+Run Terraform as a normal user with passwordless sudo, or as root. The install stops if `node_ip` is not an address of
+this machine.
 
 `terraform destroy` removes the cluster. It keeps the utilities, the data in the local storage path and the data on the NFS server.
 
@@ -120,5 +116,5 @@ On the node: `sudo k9s --kubeconfig /etc/rancher/rke2/rke2.yaml`
   OneDrive will still upload them.
 - **Grafana password** (user `admin`):
   `kubectl -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}"`, then base64-decode it.
-- **Node gone before `terraform destroy`?** Terraform cannot uninstall from a missing machine. Delete the state files
-  and run `kubectl config delete-context <cluster_name>`.
+- **Node gone before `terraform destroy`?** There is nothing left to uninstall. Delete the state files if you kept
+  a copy, and do not run `terraform destroy` with them on another machine.
