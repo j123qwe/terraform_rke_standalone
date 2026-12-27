@@ -305,27 +305,11 @@ resource "helm_release" "kubepromstack" {
 resource "terraform_data" "kubepromstack_cleanup" {
   count = var.kubepromstack ? 1 : 0
 
-  input            = merge(local.ssh, { script = local.scripts["remove-prometheus-objects"] })
   triggers_replace = [terraform_data.node.id]
 
-  connection {
-    type        = "ssh"
-    host        = self.input.host
-    user        = self.input.user
-    private_key = self.input.key_path != "" ? file(pathexpand(self.input.key_path)) : null
-    agent       = self.input.key_path == ""
-    timeout     = "2m"
-  }
-
-  provisioner "file" {
-    when        = destroy
-    content     = self.input.script
-    destination = ".terraform-rke2/remove-prometheus-objects.sh"
-  }
-
-  provisioner "remote-exec" {
-    when   = destroy
-    inline = ["sudo -n bash .terraform-rke2/remove-prometheus-objects.sh"]
+  provisioner "local-exec" {
+    when    = destroy
+    command = "sudo -n bash '${path.module}/scripts/remove-prometheus-objects.sh'"
   }
 
   depends_on = [helm_release.kubepromstack, terraform_data.tools]

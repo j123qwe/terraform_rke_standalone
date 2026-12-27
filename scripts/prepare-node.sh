@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Checks the node, then puts the cluster CAs in place. Runs as root, before RKE2 is installed.
+# Checks and prepares this machine. Usage: prepare-node.sh <node-ip>. Runs as root, before RKE2 is installed.
 set -euo pipefail
-cd "$(dirname "$0")"
+
+node_ip=$1
 
 MARKER=/etc/rancher/rke2/.managed-by-terraform
 MIN_FREE_GB=10
-export TLS_DIR=/var/lib/rancher/rke2/server/tls
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 command -v systemctl >/dev/null || die "systemd is required"
 case "$(uname -m)" in x86_64 | aarch64) ;; *) die "unsupported CPU architecture $(uname -m)" ;; esac
+[ -n "$(ip -o -4 addr show to "$node_ip")" ] ||
+  die "node_ip $node_ip is not an address of this machine: run Terraform on the node itself, or correct node_ip"
 
 if [ ! -e "$MARKER" ]; then
   # Never adopt or overwrite a cluster this project did not create.
@@ -38,12 +40,6 @@ done
 
 mkdir -p /etc/rancher/rke2
 touch "$MARKER"
-
-if [ ! -d /var/lib/rancher/rke2/server/db ]; then
-  install -d -m 700 "$TLS_DIR" "$TLS_DIR/etcd"
-  (umask 077 && bash ./pki.sh)
-fi
-rm -f ./pki.sh
 
 # Ubuntu's inotify defaults are too low for a node running monitoring and many controllers.
 cat >/etc/sysctl.d/90-rke2-terraform.conf <<'CONF'

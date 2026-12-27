@@ -1,29 +1,15 @@
 # Every optional string defaults to "". Empty, commented out and null all mean "use the default / latest".
 
-# ---------------------------------------------------------------- node access
+# ---------------------------------------------------------------- node
 
 variable "node_ip" {
-  description = "IPv4 address of the node. Used for SSH, the Kubernetes API and ingress on ports 80/443."
+  description = "IPv4 address of this machine. Used for the Kubernetes API and ingress on ports 80/443."
   type        = string
 
   validation {
     condition     = can(cidrnetmask("${var.node_ip}/32"))
     error_message = "node_ip must be an IPv4 address."
   }
-}
-
-variable "ssh_user" {
-  description = "SSH user on the node. Needs passwordless sudo."
-  type        = string
-  default     = "ubuntu"
-  nullable    = false
-}
-
-variable "ssh_private_key_path" {
-  description = "Unencrypted private key for SSH. Set to \"\" to use the SSH agent instead."
-  type        = string
-  default     = "~/.ssh/id_ed25519"
-  nullable    = false
 }
 
 # ---------------------------------------------------------------- cluster

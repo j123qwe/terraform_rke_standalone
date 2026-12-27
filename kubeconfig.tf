@@ -39,7 +39,6 @@ resource "local_sensitive_file" "generated" {
 }
 
 # Adds (and on destroy removes) only this cluster's entries, so other clusters in the file are untouched.
-# Plain kubectl calls joined with && run the same under cmd.exe and sh.
 resource "terraform_data" "kubectl_context" {
   count = var.kubeconfig_path != "" ? 1 : 0
 
@@ -82,6 +81,6 @@ resource "terraform_data" "kubectl_context" {
     command    = "kubectl config --kubeconfig=\"${self.input.kubeconfig}\" delete-user ${self.input.name}"
   }
 
-  # tools: provides kubectl when Terraform runs on the node itself.
+  # tools: provides kubectl.
   depends_on = [local_sensitive_file.generated, terraform_data.tools, terraform_data.rke2]
 }

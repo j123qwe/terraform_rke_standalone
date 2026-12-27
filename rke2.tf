@@ -26,26 +26,14 @@ locals {
     ingress-controller    = "none"
     write-kubeconfig-mode = "0600"
   })
-
-  # Strip CRs so the scripts survive a Windows checkout.
-  scripts = {
-    for f in ["prepare-node", "install-rke2", "install-tools", "uninstall-rke2", "remove-prometheus-objects"] :
-    f => replace(file("${path.module}/scripts/${f}.sh"), "\r", "")
-  }
-
-  ssh = {
-    host     = var.node_ip
-    user     = var.ssh_user
-    key_path = var.ssh_private_key_path
-  }
 }
+
+# Every step below runs on the machine that runs Terraform, which is the node itself.
 
 # Owns the lifetime of the cluster: created before RKE2 is installed, and uninstalls it when destroyed.
 # It is separate from the install step because Terraform skips destroy provisioners on a resource whose
 # creation failed, and a failed RKE2 install must still be cleaned up.
 resource "terraform_data" "node" {
-  input = merge(local.ssh, { uninstall_script = local.scripts["uninstall-rke2"] })
-
   # Changing any of these rebuilds the cluster.
   triggers_replace = [
     var.node_ip,
@@ -54,47 +42,19 @@ resource "terraform_data" "node" {
     nonsensitive(sha256(local.pki_script)),
   ]
 
-  connection {
-    type        = "ssh"
-    host        = self.input.host
-    user        = self.input.user
-    private_key = self.input.key_path != "" ? file(pathexpand(self.input.key_path)) : null
-    agent       = self.input.key_path == ""
-    timeout     = "2m"
+  provisioner "local-exec" {
+    command = "sudo -n bash '${path.module}/scripts/prepare-node.sh' '${var.node_ip}'"
   }
 
-  provisioner "remote-exec" {
-    inline = ["mkdir -p -m 700 .terraform-rke2 && chmod 700 .terraform-rke2"]
+  # Separate from prepare-node.sh because Terraform hides all output of a provisioner that uses sensitive values.
+  provisioner "local-exec" {
+    command     = "printf '%s\n' \"$PKI_SCRIPT\" | sudo -n bash '${path.module}/scripts/install-cas.sh'"
+    environment = { PKI_SCRIPT = local.pki_script }
   }
 
-  provisioner "file" {
-    content     = local.pki_script
-    destination = ".terraform-rke2/pki.sh"
-  }
-
-  provisioner "file" {
-    content     = local.scripts["prepare-node"]
-    destination = ".terraform-rke2/prepare-node.sh"
-  }
-
-  provisioner "remote-exec" {
-    inline = ["sudo -n bash .terraform-rke2/prepare-node.sh"]
-  }
-
-  provisioner "remote-exec" {
-    when   = destroy
-    inline = ["mkdir -p -m 700 .terraform-rke2"]
-  }
-
-  provisioner "file" {
-    when        = destroy
-    content     = self.input.uninstall_script
-    destination = ".terraform-rke2/uninstall-rke2.sh"
-  }
-
-  provisioner "remote-exec" {
-    when   = destroy
-    inline = ["sudo -n bash .terraform-rke2/uninstall-rke2.sh && rm -rf .terraform-rke2"]
+  provisioner "local-exec" {
+    when    = destroy
+    command = "sudo -n bash '${path.module}/scripts/uninstall-rke2.sh'"
   }
 }
 
@@ -104,30 +64,12 @@ resource "terraform_data" "rke2" {
     terraform_data.node.id,
     local.rke2_version,
     local.rke2_config,
-    sha256(local.scripts["install-rke2"]),
+    filesha256("${path.module}/scripts/install-rke2.sh"),
   ]
 
-  connection {
-    type        = "ssh"
-    host        = local.ssh.host
-    user        = local.ssh.user
-    private_key = local.ssh.key_path != "" ? file(pathexpand(local.ssh.key_path)) : null
-    agent       = local.ssh.key_path == ""
-    timeout     = "2m"
-  }
-
-  provisioner "file" {
-    content     = local.rke2_config
-    destination = ".terraform-rke2/config.yaml"
-  }
-
-  provisioner "file" {
-    content     = local.scripts["install-rke2"]
-    destination = ".terraform-rke2/install-rke2.sh"
-  }
-
-  provisioner "remote-exec" {
-    inline = ["sudo -n bash .terraform-rke2/install-rke2.sh '${local.rke2_version}'"]
+  provisioner "local-exec" {
+    command     = "printf '%s' \"$RKE2_CONFIG\" | sudo -n bash '${path.module}/scripts/install-rke2.sh' '${local.rke2_version}'"
+    environment = { RKE2_CONFIG = local.rke2_config }
   }
 }
 
@@ -137,24 +79,10 @@ resource "terraform_data" "tools" {
   triggers_replace = [
     terraform_data.node.id,
     local.rke2_version,
-    sha256(local.scripts["install-tools"]),
+    filesha256("${path.module}/scripts/install-tools.sh"),
   ]
 
-  connection {
-    type        = "ssh"
-    host        = local.ssh.host
-    user        = local.ssh.user
-    private_key = local.ssh.key_path != "" ? file(pathexpand(local.ssh.key_path)) : null
-    agent       = local.ssh.key_path == ""
-    timeout     = "2m"
-  }
-
-  provisioner "file" {
-    content     = local.scripts["install-tools"]
-    destination = ".terraform-rke2/install-tools.sh"
-  }
-
-  provisioner "remote-exec" {
-    inline = ["sudo -n bash .terraform-rke2/install-tools.sh"]
+  provisioner "local-exec" {
+    command = "sudo -n bash '${path.module}/scripts/install-tools.sh'"
   }
 }

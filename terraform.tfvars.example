@@ -1,9 +1,8 @@
 # Copy to terraform.tfvars and edit. Anything commented out or "" uses the default or the latest version.
 
 # --- Node -------------------------------------------------------------------
-node_ip  = "192.168.1.50"
-ssh_user = "ubuntu"
-# ssh_private_key_path = "~/.ssh/id_ed25519"
+# An IPv4 address of the machine you run Terraform on; list them with: ip -4 -brief addr
+node_ip = "192.168.1.50"
 
 # --- Cluster ----------------------------------------------------------------
 cluster_name = "rke2"

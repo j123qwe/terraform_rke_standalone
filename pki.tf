@@ -1,5 +1,5 @@
 # RKE2 uses CAs it finds on disk at first start instead of generating its own. Creating them here lets
-# Terraform issue the admin client certificate itself, so no kubeconfig has to be copied off the node.
+# Terraform issue the admin client certificate itself, so it never has to read RKE2's root-only kubeconfig.
 
 locals {
   cas = {
@@ -19,7 +19,7 @@ locals {
     { "service.key" = tls_private_key.service_account.private_key_pem },
   )
 
-  # A small shell script, so all files travel in one upload. prepare-node.sh runs it.
+  # A small shell script that writes all the files. install-cas.sh runs it as root.
   pki_script = join("\n", [
     for name, pem in local.pki_files : "cat > \"$TLS_DIR/${name}\" <<'PEM'\n${trimspace(pem)}\nPEM"
   ])
